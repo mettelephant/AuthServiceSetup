@@ -22,6 +22,13 @@ public sealed class DevelopmentDataInitializer(
         var authDbContext = scope.ServiceProvider.GetRequiredService<AuthDbContext>();
         var inventoryDbContext = scope.ServiceProvider.GetRequiredService<InventoryDbContext>();
 
+        var authPendingMigrations = (await authDbContext.Database.GetPendingMigrationsAsync(cancellationToken)).ToArray();
+        var inventoryPendingMigrations = (await inventoryDbContext.Database.GetPendingMigrationsAsync(cancellationToken)).ToArray();
+        logger.LogInformation(
+            "Applying migrations. Auth pending: {AuthCount}. Inventory pending: {InventoryCount}.",
+            authPendingMigrations.Length,
+            inventoryPendingMigrations.Length);
+
         await authDbContext.Database.MigrateAsync(cancellationToken);
         await inventoryDbContext.Database.MigrateAsync(cancellationToken);
 

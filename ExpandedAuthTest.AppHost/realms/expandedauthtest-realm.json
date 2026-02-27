@@ -1,0 +1,101 @@
+{
+  "realm": "expandedauthtest",
+  "enabled": true,
+  "displayName": "ExpandedAuthTest",
+  "clients": [
+    {
+      "clientId": "expandedauthtest-api",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "directAccessGrantsEnabled": true,
+      "standardFlowEnabled": true,
+      "redirectUris": [
+        "*"
+      ],
+      "defaultClientScopes": [
+        "profile",
+        "email",
+        "roles"
+      ],
+      "protocolMappers": [
+        {
+          "name": "customer_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "userinfo.token.claim": "true",
+            "user.attribute": "customer_id",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "customer_id",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "user_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "userinfo.token.claim": "true",
+            "user.attribute": "user_id",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "user_id",
+            "jsonType.label": "String"
+          }
+        }
+      ]
+    }
+  ],
+  "roles": {
+    "realm": [
+      { "name": "inventory_user" },
+      { "name": "inventory_manager" }
+    ]
+  },
+  "users": [
+    {
+      "username": "manager-a",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "manager.a@example.com",
+      "firstName": "Manager",
+      "lastName": "A",
+      "attributes": {
+        "customer_id": [ "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa" ],
+        "user_id": [ "11111111-1111-1111-1111-111111111111" ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "P@ssw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [ "inventory_manager" ]
+    },
+    {
+      "username": "staff-a",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "staff.a@example.com",
+      "firstName": "Staff",
+      "lastName": "A",
+      "attributes": {
+        "customer_id": [ "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa" ],
+        "user_id": [ "22222222-2222-2222-2222-222222222222" ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "P@ssw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [ "inventory_user" ]
+    }
+  ]
+}

@@ -3,7 +3,8 @@ var builder = DistributedApplication.CreateBuilder(args);
 var postgres = builder.AddPostgres("postgres");
 var appDb = postgres.AddDatabase("appdb");
 
-var keycloak = builder.AddKeycloak("keycloak", 8080);
+var keycloak = builder.AddKeycloak("keycloak", 8080)
+    .WithRealmImport("./realms");
 
 builder.AddProject<Projects.ExpandedAuthTest>("api")
     .WithReference(appDb)

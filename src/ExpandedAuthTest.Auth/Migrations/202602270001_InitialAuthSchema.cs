@@ -5,6 +5,8 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace ExpandedAuthTest.Auth.Migrations;
 
+[Microsoft.EntityFrameworkCore.Infrastructure.DbContext(typeof(AuthDbContext))]
+[Migration("202602270001_InitialAuthSchema")]
 public partial class InitialAuthSchema : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)

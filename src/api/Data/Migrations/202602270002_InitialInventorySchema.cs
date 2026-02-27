@@ -5,6 +5,8 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace ExpandedAuthTest.Api.Data.Migrations;
 
+[Microsoft.EntityFrameworkCore.Infrastructure.DbContext(typeof(InventoryDbContext))]
+[Migration("202602270002_InitialInventorySchema")]
 public partial class InitialInventorySchema : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)

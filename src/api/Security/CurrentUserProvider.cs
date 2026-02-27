@@ -40,9 +40,17 @@ public sealed class CurrentUserProvider(
             .Select(x => x.Id)
             .FirstOrDefaultAsync(cancellationToken);
 
+        if (authUserId == Guid.Empty && tokenUserId is not null)
+        {
+            authUserId = await authDbContext.Users
+                .Where(x => x.Id == tokenUserId.Value && x.IsActive)
+                .Select(x => x.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+        }
+
         if (authUserId == Guid.Empty)
         {
-            throw new UnauthorizedAccessException("No provisioned auth user exists for the token subject.");
+            throw new UnauthorizedAccessException("No provisioned auth user exists for the token identity.");
         }
 
         return new CurrentUser(subject, customerId, authUserId, tokenUserId);
