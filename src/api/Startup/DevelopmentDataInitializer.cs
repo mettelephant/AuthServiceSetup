@@ -3,6 +3,8 @@ using ExpandedAuthTest.Api.Domain;
 using ExpandedAuthTest.Auth;
 using ExpandedAuthTest.Auth.Entities;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using System.Net.Sockets;
 
 namespace ExpandedAuthTest.Api.Startup;
 
@@ -18,26 +20,63 @@ public sealed class DevelopmentDataInitializer(
             return;
         }
 
-        await using var scope = serviceScopeFactory.CreateAsyncScope();
-        var authDbContext = scope.ServiceProvider.GetRequiredService<AuthDbContext>();
-        var inventoryDbContext = scope.ServiceProvider.GetRequiredService<InventoryDbContext>();
+        await ExecuteWithRetryAsync(async () =>
+        {
+            await using var scope = serviceScopeFactory.CreateAsyncScope();
+            var authDbContext = scope.ServiceProvider.GetRequiredService<AuthDbContext>();
+            var inventoryDbContext = scope.ServiceProvider.GetRequiredService<InventoryDbContext>();
 
-        var authPendingMigrations = (await authDbContext.Database.GetPendingMigrationsAsync(cancellationToken)).ToArray();
-        var inventoryPendingMigrations = (await inventoryDbContext.Database.GetPendingMigrationsAsync(cancellationToken)).ToArray();
-        logger.LogInformation(
-            "Applying migrations. Auth pending: {AuthCount}. Inventory pending: {InventoryCount}.",
-            authPendingMigrations.Length,
-            inventoryPendingMigrations.Length);
+            var authPendingMigrations = (await authDbContext.Database.GetPendingMigrationsAsync(cancellationToken)).ToArray();
+            var inventoryPendingMigrations = (await inventoryDbContext.Database.GetPendingMigrationsAsync(cancellationToken)).ToArray();
+            logger.LogInformation(
+                "Applying migrations. Auth pending: {AuthCount}. Inventory pending: {InventoryCount}.",
+                authPendingMigrations.Length,
+                inventoryPendingMigrations.Length);
 
-        await authDbContext.Database.MigrateAsync(cancellationToken);
-        await inventoryDbContext.Database.MigrateAsync(cancellationToken);
+            await authDbContext.Database.MigrateAsync(cancellationToken);
+            await inventoryDbContext.Database.MigrateAsync(cancellationToken);
 
-        await SeedAuthAsync(authDbContext, cancellationToken);
-        await SeedInventoryAsync(inventoryDbContext, cancellationToken);
-        logger.LogInformation("Development data initialization completed.");
+            await SeedAuthAsync(authDbContext, cancellationToken);
+            await SeedInventoryAsync(inventoryDbContext, cancellationToken);
+            logger.LogInformation("Development data initialization completed.");
+        }, cancellationToken);
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    private async Task ExecuteWithRetryAsync(Func<Task> operation, CancellationToken cancellationToken)
+    {
+        const int maxAttempts = 8;
+        for (var attempt = 1; attempt <= maxAttempts; attempt++)
+        {
+            try
+            {
+                await operation();
+                return;
+            }
+            catch (Exception ex) when (attempt < maxAttempts && IsTransientDbStartupError(ex))
+            {
+                var delay = TimeSpan.FromSeconds(Math.Min(2 * attempt, 10));
+                logger.LogWarning(ex, "Database not ready yet (attempt {Attempt}/{MaxAttempts}). Retrying in {Delay}s.", attempt, maxAttempts, delay.TotalSeconds);
+                await Task.Delay(delay, cancellationToken);
+            }
+        }
+    }
+
+    private static bool IsTransientDbStartupError(Exception ex)
+    {
+        if (ex is TimeoutException or EndOfStreamException or IOException or SocketException or NpgsqlException)
+        {
+            return true;
+        }
+
+        if (ex is PostgresException pg && pg.SqlState is "57P03" or "53300" or "08006" or "08001")
+        {
+            return true;
+        }
+
+        return ex.InnerException is not null && IsTransientDbStartupError(ex.InnerException);
+    }
 
     private static async Task SeedAuthAsync(AuthDbContext db, CancellationToken cancellationToken)
     {
