@@ -1,0 +1,17 @@
+@ExpandedAuthTest_HostAddress = https://localhost:7027
+
+#if (EnableOpenAPI)
+GET {{ExpandedAuthTest_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+#endif
+
+POST {{ExpandedAuthTest_HostAddress}}/graphql
+Content-Type: application/json
+
+{
+  "query": "query { locations { id code name } }"
+}
+
+###
