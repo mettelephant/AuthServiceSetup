@@ -7,6 +7,7 @@ using ExpandedAuthTest.Api.Features.Inventory.SubmitInventoryEntry;
 using ExpandedAuthTest.Api.Features.Inventory.UpdateInventoryEntry;
 using ExpandedAuthTest.Api.Features.Inventory.ValidateInventoryEntry;
 using ExpandedAuthTest.Api.Features.Locations.GetLocations;
+using ExpandedAuthTest.Api.GraphQL;
 using ExpandedAuthTest.Api.Security;
 using ExpandedAuthTest.Api.Startup;
 using ExpandedAuthTest.Auth;
@@ -58,6 +59,11 @@ builder.Services.AddAuthorization(options =>
 builder.Services.AddScoped<IAuthorizationHandler, InventoryEntryAuthorizationHandler>();
 
 builder.Services.AddGraphQLServer()
+    .ModifyRequestOptions(options =>
+    {
+        options.IncludeExceptionDetails = builder.Environment.IsDevelopment();
+    })
+    .AddErrorFilter<GraphQlErrorFilter>()
     .AddQueryType(descriptor => descriptor.Name("Query"))
     .AddMutationType(descriptor => descriptor.Name("Mutation"))
     .AddTypeExtension<GetLocationsQuery>()

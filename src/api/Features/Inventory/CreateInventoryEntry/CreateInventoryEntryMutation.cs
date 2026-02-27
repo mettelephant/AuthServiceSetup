@@ -3,6 +3,8 @@ using ExpandedAuthTest.Api.Data;
 using ExpandedAuthTest.Api.Domain;
 using ExpandedAuthTest.Api.Features.Inventory.Contracts;
 using ExpandedAuthTest.Api.Security;
+using ExpandedAuthTest.Auth;
+using Microsoft.EntityFrameworkCore;
 
 namespace ExpandedAuthTest.Api.Features.Inventory.CreateInventoryEntry;
 
@@ -14,6 +16,7 @@ public sealed class CreateInventoryEntryMutation
     public async Task<InventoryEntryDto> CreateInventoryEntryAsync(
         CreateInventoryEntryInput input,
         [Service] InventoryDbContext inventoryDbContext,
+        [Service] AuthDbContext authDbContext,
         [Service] ICurrentUserProvider currentUserProvider,
         [Service] ITenantAuthorizationService tenantAuthorizationService,
         CancellationToken cancellationToken)
@@ -28,6 +31,14 @@ public sealed class CreateInventoryEntryMutation
         if (!member)
         {
             throw new UnauthorizedAccessException("User is not a member of this customer.");
+        }
+
+        var locationExists = await authDbContext.Locations.AnyAsync(
+            x => x.Id == input.LocationId && x.CustomerId == currentUser.CustomerId && x.IsActive,
+            cancellationToken);
+        if (!locationExists)
+        {
+            throw new ArgumentException("Location is invalid for the current customer.", nameof(input.LocationId));
         }
 
         var entry = new InventoryEntry
