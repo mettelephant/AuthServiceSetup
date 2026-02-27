@@ -27,12 +27,20 @@ public sealed class GetInventoryEntriesQuery
         {
             throw new ArgumentOutOfRangeException(nameof(take), "take must be between 1 and 200.");
         }
+        if (skip < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(skip), "skip must be greater than or equal to 0.");
+        }
 
         var currentUser = await currentUserProvider.GetRequiredAsync(cancellationToken);
         var member = await tenantAuthorizationService.IsCustomerMemberAsync(currentUser.CustomerId, currentUser.AuthUserId, cancellationToken);
         if (!member)
         {
             throw new UnauthorizedAccessException("User is not a member of this customer.");
+        }
+        if (dateRange is not null && dateRange.From is not null && dateRange.To is not null && dateRange.From > dateRange.To)
+        {
+            throw new ArgumentException("'from' cannot be greater than 'to'.", nameof(dateRange));
         }
 
         var query = inventoryDbContext.InventoryEntries
