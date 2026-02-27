@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/api/ExpandedAuthTest.csproj" />
+    <Project Path="src/ExpandedAuthTest.Auth/ExpandedAuthTest.Auth.csproj" />
+    <Project Path="src/ExpandedAuthTest.ServiceDefaults/ExpandedAuthTest.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/test/">
+    <Project Path="test/ExpandedAuthTest.Api.Tests/ExpandedAuthTest.Api.Tests.csproj" />
+  </Folder>
+  <Project Path="ExpandedAuthTest.AppHost/ExpandedAuthTest.AppHost.csproj" />
+</Solution>
