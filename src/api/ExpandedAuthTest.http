@@ -1,4 +1,4 @@
-@ExpandedAuthTest_HostAddress = https://localhost:7027
+@ExpandedAuthTest_HostAddress = https://localhost:7166
 
 #if (EnableOpenAPI)
 GET {{ExpandedAuthTest_HostAddress}}/openapi/v1.json

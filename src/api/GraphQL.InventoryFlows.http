@@ -1,0 +1,163 @@
+@api_base = https://localhost:7166
+@keycloak_base = http://localhost:8080
+@realm = expandedauthtest
+@client_id = expandedauthtest-api
+
+### Login manager
+# @name managerLogin
+POST {{keycloak_base}}/realms/{{realm}}/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+client_id={{client_id}}&grant_type=password&username=manager-a&password=P@ssw0rd!
+
+### Login staff
+# @name staffLogin
+POST {{keycloak_base}}/realms/{{realm}}/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+client_id={{client_id}}&grant_type=password&username=staff-a&password=P@ssw0rd!
+
+###
+@manager_access_token = {{managerLogin.response.body.$.access_token}}
+@staff_access_token = {{staffLogin.response.body.$.access_token}}
+
+### 0) List locations as staff
+POST {{api_base}}/graphql
+Authorization: Bearer {{staff_access_token}}
+Content-Type: application/json
+
+{
+  "query": "query { locations { id code name } }"
+}
+
+###
+### 1) Create inventory entry as staff
+# @name createInventoryEntryStaff
+POST {{api_base}}/graphql
+Authorization: Bearer {{staff_access_token}}
+Content-Type: application/json
+
+{
+  "query": "mutation Create($input: CreateInventoryEntryInput!) { createInventoryEntry(input: $input) { id locationId status createdByUserId createdAt items { id itemName quantity unit notes } } }",
+  "variables": {
+    "input": {
+      "locationId": "aaaaaaaa-0000-0000-0000-000000000001",
+      "items": [
+        {
+          "itemName": "Mozzarella",
+          "quantity": 12.5,
+          "unit": "kg",
+          "notes": "Fresh delivery"
+        },
+        {
+          "itemName": "Basil",
+          "quantity": 2,
+          "unit": "kg",
+          "notes": "Hydroponic"
+        }
+      ]
+    }
+  }
+}
+
+###
+@created_entry_id = {{createInventoryEntryStaff.response.body.$.data.createInventoryEntry.id}}
+
+###
+### 2) Update inventory entry as staff
+POST {{api_base}}/graphql
+Authorization: Bearer {{staff_access_token}}
+Content-Type: application/json
+
+{
+  "query": "mutation Update($id: UUID!, $input: UpdateInventoryEntryInput!) { updateInventoryEntry(id: $id, input: $input) { id status updatedAt items { itemName quantity unit } } }",
+  "variables": {
+    "id": "{{created_entry_id}}",
+    "input": {
+      "items": [
+        {
+          "itemName": "Mozzarella",
+          "quantity": 11.75,
+          "unit": "kg",
+          "notes": "Adjusted after count"
+        }
+      ]
+    }
+  }
+}
+
+###
+### 3) Submit inventory entry as staff
+POST {{api_base}}/graphql
+Authorization: Bearer {{staff_access_token}}
+Content-Type: application/json
+
+{
+  "query": "mutation Submit($id: UUID!) { submitInventoryEntry(id: $id) { id status updatedAt } }",
+  "variables": {
+    "id": "{{created_entry_id}}"
+  }
+}
+
+###
+### 4) Validate inventory entry as manager
+POST {{api_base}}/graphql
+Authorization: Bearer {{manager_access_token}}
+Content-Type: application/json
+
+{
+  "query": "mutation Validate($id: UUID!) { validateInventoryEntry(id: $id) { id status validatedAt validatedByUserId } }",
+  "variables": {
+    "id": "{{created_entry_id}}"
+  }
+}
+
+###
+### 5) Expected failure: staff can no longer edit after validation
+POST {{api_base}}/graphql
+Authorization: Bearer {{staff_access_token}}
+Content-Type: application/json
+
+{
+  "query": "mutation UpdateAfterValidation($id: UUID!, $input: UpdateInventoryEntryInput!) { updateInventoryEntry(id: $id, input: $input) { id status } }",
+  "variables": {
+    "id": "{{created_entry_id}}",
+    "input": {
+      "items": [
+        {
+          "itemName": "Mozzarella",
+          "quantity": 10,
+          "unit": "kg",
+          "notes": "Should be rejected"
+        }
+      ]
+    }
+  }
+}
+
+###
+### 6) Query single entry
+POST {{api_base}}/graphql
+Authorization: Bearer {{manager_access_token}}
+Content-Type: application/json
+
+{
+  "query": "query Entry($id: UUID!) { inventoryEntry(id: $id) { id locationId status createdByUserId validatedByUserId validatedAt items { itemName quantity unit notes } } }",
+  "variables": {
+    "id": "{{created_entry_id}}"
+  }
+}
+
+###
+### 7) Query entries list
+POST {{api_base}}/graphql
+Authorization: Bearer {{manager_access_token}}
+Content-Type: application/json
+
+{
+  "query": "query List($skip: Int!, $take: Int!) { inventoryEntries(skip: $skip, take: $take) { id status locationId createdByUserId createdAt } }",
+  "variables": {
+    "skip": 0,
+    "take": 20
+  }
+}

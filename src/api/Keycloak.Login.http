@@ -1,0 +1,21 @@
+@keycloak_base = http://localhost:8080
+@realm = expandedauthtest
+@client_id = expandedauthtest-api
+
+### Manager token
+# @name managerLogin
+POST {{keycloak_base}}/realms/{{realm}}/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+client_id={{client_id}}&grant_type=password&username=manager-a&password=P@ssw0rd!
+
+### Staff token
+# @name staffLogin
+POST {{keycloak_base}}/realms/{{realm}}/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+client_id={{client_id}}&grant_type=password&username=staff-a&password=P@ssw0rd!
+
+###
+@manager_access_token = {{managerLogin.response.body.$.access_token}}
+@staff_access_token = {{staffLogin.response.body.$.access_token}}
